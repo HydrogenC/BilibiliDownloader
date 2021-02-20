@@ -15,15 +15,28 @@ namespace BilibiliDownloader
         {
             string bv = Console.ReadLine();
             Video vd = Video.NewFromBV(bv);
-            VideoFile[] vfs = vd.GetVideoSources(0);
+            string[] strs = vd.GetPageNames();
 
             int index = 1;
+            foreach (string i in strs)
+            {
+                Console.WriteLine("{0}. {1}", index, i);
+                index += 1;
+            }
+            Console.Write("Select a page: ");
+            index = int.Parse(Console.ReadLine());
+
+            VideoFile[] vfs = vd.GetVideoSources(index-1);
+
+            index = 1;
             foreach (var i in vfs)
             {
                 Console.WriteLine("{0}. {1}", index, i);
                 index += 1;
             }
+            Console.Write("Select a resolution: ");
             index = int.Parse(Console.ReadLine());
+
             HttpWebRequest videoRequest = (HttpWebRequest)WebRequest.Create(vfs[index-1].VideoUrl+"?p=1");
             videoRequest.UserAgent = Video.UA;
             videoRequest.Referer = vd.URL;

@@ -9,6 +9,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Web;
+using System.Web.Configuration;
 using System.Web.Script.Serialization;
 
 using JDict = System.Collections.Generic.Dictionary<string, object>;
@@ -48,8 +49,6 @@ namespace BilibiliDownloader
             {
                 if (videoCount == 0)
                 {
-                    JDict apiJson = (JDict)json.DeserializeObject(rawApiJson);
-                    apiJson = (JDict)apiJson["data"];
                     videoCount = (int)apiJson["videos"];
                 }
                 return videoCount;
@@ -59,9 +58,9 @@ namespace BilibiliDownloader
         public static string UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:78.0) Gecko/20100101 Firefox/78.0";
         public static string Origin = "Origin:https://www.bilibili.com";
 
-        private JavaScriptSerializer json = new JavaScriptSerializer();
-        private string rawApiJson;
-        private int videoCount=0;
+        private static JavaScriptSerializer json = new JavaScriptSerializer();
+        private JDict apiJson;
+        private int videoCount = 0;
 
         public static Video NewFromAV(string av)
         {
@@ -74,7 +73,8 @@ namespace BilibiliDownloader
             webRequest.UserAgent = UA;
             using (StreamReader reader = new StreamReader(webRequest.GetResponse().GetResponseStream(), Encoding.UTF8))
             {
-                video.rawApiJson = reader.ReadToEnd();
+                video.apiJson = (JDict)json.DeserializeObject(reader.ReadToEnd());
+                video.apiJson = (JDict)video.apiJson["data"];
             }
             return video;
         }
@@ -90,17 +90,26 @@ namespace BilibiliDownloader
             webRequest.UserAgent = UA;
             using (StreamReader reader = new StreamReader(webRequest.GetResponse().GetResponseStream(), Encoding.UTF8))
             {
-                video.rawApiJson = reader.ReadToEnd();
+                video.apiJson = (JDict)json.DeserializeObject(reader.ReadToEnd());
+                video.apiJson = (JDict)video.apiJson["data"];
             }
             return video;
         }
 
+        public string[] GetPageNames()
+        {
+            string[] strs = new string[VideoCount];
+            object[] jsons = (object[])apiJson["pages"];
+            for(int i = 0; i < jsons.Length; i += 1)
+            {
+                strs[i] = (string)((JDict)jsons[i])["part"];
+            }
+            return strs;
+        }
+     
         public VideoFile[] GetVideoSources(int index)
         {
-            var json = new JavaScriptSerializer();
-            JDict jDict = (JDict)json.DeserializeObject(rawApiJson);
-            jDict = (JDict)jDict["data"];
-            string targetUrl = jDict.ContainsKey("redirect_url") ? (string)jDict["redirect_url"] : $"{URL}?p={index + 1}";
+            string targetUrl = apiJson.ContainsKey("redirect_url") ? (string)apiJson["redirect_url"] : $"{URL}?p={index + 1}";
 
             HttpWebRequest webRequest = (HttpWebRequest)WebRequest.Create(targetUrl);
             webRequest.UserAgent = UA;
@@ -120,7 +129,7 @@ namespace BilibiliDownloader
             string rawSpiderJson = "";
             if (match.Groups.Count != 2)
             {
-                object[] dicts = (object[])jDict["pages"];
+                object[] dicts = (object[])apiJson["pages"];
                 JDict dict = (JDict)dicts[index];
                 HttpWebRequest jsonRequest = (HttpWebRequest)WebRequest.Create($"https://api.bilibili.com/x/player/playurl?cid={dict["cid"]}&bvid=BV{ID}&fnval=16");
                 jsonRequest.UserAgent = UA;
