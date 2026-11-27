@@ -338,3 +338,7 @@ ASALocalRun/
 
 # BeatPulse healthcheck temp database
 healthchecksdb
+
+# BilibiliDownloader output
+/video.mp4
+/BilibiliDownloader/video.mp4
